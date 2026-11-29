@@ -22,7 +22,7 @@ Options:
   --runnable-acceptance       Document task has explicitly approved runnable acceptance
   --task-tier TIER          Required for routed roles; fixed roles reject it
   --routing-exception       Permit an explicitly configured alternate for the tier
-  --runtime auto|pi|claude  Routed roles require pi/claude; fixed roles may omit it
+  --runtime auto|pi|claude|agy  Routed roles require pi/claude/agy; fixed roles may omit it
   --model MODEL             Required for routed roles; fixed roles may omit it
   -h, --help                Show this help
 
@@ -346,7 +346,7 @@ models = role.get("models")
 if not isinstance(models, dict):
     raise SystemExit(f"spawn-agent: invalid model allowlist for {role_name}")
 for runtime_name, values in models.items():
-    if (runtime_name not in {"pi", "claude"} or not isinstance(values, list)
+    if (runtime_name not in {"pi", "claude", "agy"} or not isinstance(values, list)
             or not values or any(not isinstance(value, str) or not value for value in values)
             or len(values) != len(set(values))):
         raise SystemExit(f"spawn-agent: invalid ordered model allowlist for {role_name}/{runtime_name}")
@@ -390,8 +390,8 @@ if selection == "fixed":
 else:
     if task_tier not in {"standard", "critical"}:
         raise SystemExit(f"spawn-agent: controller-selected role requires --task-tier standard or critical: {role_name}")
-    if runtime not in {"pi", "claude"}:
-        raise SystemExit(f"spawn-agent: controller-selected role requires --runtime pi or claude: {role_name}")
+    if runtime not in {"pi", "claude", "agy"}:
+        raise SystemExit(f"spawn-agent: controller-selected role requires --runtime pi, claude, or agy: {role_name}")
     if not model or model == "auto":
         raise SystemExit(f"spawn-agent: controller-selected role requires explicit --model: {role_name}")
     if model not in models.get(runtime, []):
@@ -554,7 +554,7 @@ for key in ("PANE_JSON", "PROCESS_JSON"):
     texts.append(json.dumps(data))
 text = "\n".join(texts)
 busy = re.search(r'"agent"\s*:\s*"(?!"|null)', text, re.I)
-runtime = re.search(r'(^|[ /])(pi|claude)([ "\\]|$)', text, re.I)
+runtime = re.search(r'(^|[ /])(pi|claude|agy)([ "\\]|$)', text, re.I)
 raise SystemExit(0 if busy or runtime else 1)
 PY
 then

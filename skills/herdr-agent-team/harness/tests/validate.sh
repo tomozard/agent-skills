@@ -176,13 +176,13 @@ for role in expected:
         raise SystemExit(f"Claude agent name mismatch for {role}")
 order = team.get("runtime_order")
 if (not isinstance(order, list) or not order
-        or any(entry not in ("pi", "claude") for entry in order)
+        or any(entry not in ("pi", "claude", "agy") for entry in order)
         or len(order) != len(set(order))):
-    raise SystemExit("runtime_order must be a non-empty order of pi and claude")
+    raise SystemExit("runtime_order must be a non-empty order of pi, claude, and agy")
 if team.get("version") != 4:
     raise SystemExit("team schema version must be 4")
-if team.get("disabled_model_providers") != []:
-    raise SystemExit("disabled_model_providers must be empty when no provider is disabled")
+if team.get("disabled_model_providers") != ["antigravity"]:
+    raise SystemExit("disabled_model_providers must disable the removed antigravity provider")
 disabled_providers = set(team["disabled_model_providers"])
 
 def model_provider(model):
@@ -190,13 +190,13 @@ def model_provider(model):
 
 models = {
     "orchestrator": {
-        "pi": [
-            "antigravity/gemini-3.8-flash",
+        "agy": [
+            "gemini-3.8-flash-medium",
         ],
     },
     "pm": {
-        "pi": [
-            "antigravity/gemini-3.8-flash",
+        "agy": [
+            "gemini-3.8-flash-medium",
         ],
     },
     "supervisor": {
@@ -205,32 +205,26 @@ models = {
         ],
     },
     "documenter": {
-        "pi": [
-            "antigravity/gemini-3.8-flash",
+        "agy": [
+            "gemini-3.8-flash-medium",
         ],
     },
     "sa": {
-        "pi": [
-            "antigravity/gemini-3.8-flash",
-        ],
-        "claude": [
-            "opus",
-            "fable",
+        "agy": [
+            "gemini-4-hydrogen-medium",
+            "gemini-4-hydrogen-high",
         ],
     },
     "investigator": {
-        "pi": [
-            "opencode-go/deepseek-v4.1-flash",
-            "antigravity/gemini-3.8-flash",
-        ],
-        "claude": [
-            "opus",
-            "fable",
+        "agy": [
+            "gemini-4-hydrogen-medium",
+            "gemini-4-hydrogen-high",
         ],
     },
     "researcher": {
-        "pi": [
-            "antigravity/gemini-3.8-flash",
+        "agy": [
+            "gemini-4-hydrogen-medium",
+            "gemini-4-hydrogen-high",
         ],
     },
     "designer": {
@@ -241,7 +235,6 @@ models = {
     "coder": {
         "pi": [
             "opencode-go/deepseek-v4.1-flash",
-            "antigravity/gemini-3.8-flash",
         ],
         "claude": [
             "opus",
@@ -251,7 +244,6 @@ models = {
     "refactor": {
         "pi": [
             "opencode-go/deepseek-v4.1-flash",
-            "antigravity/gemini-3.8-flash",
         ],
         "claude": [
             "opus",
@@ -271,7 +263,6 @@ models = {
     "tester": {
         "pi": [
             "antigravity/claude-sonnet-4-6",
-            "antigravity/gemini-3.8-flash",
         ],
         "claude": [
             "sonnet",
@@ -284,27 +275,27 @@ primary_routes = {
         "critical": ("pi", "opencode-go/deepseek-v4.1-flash"),
     },
     "documenter": {
-        "standard": ("pi", "antigravity/gemini-3.8-flash"),
-        "critical": ("pi", "antigravity/gemini-3.8-flash"),
+        "standard": ("agy", "gemini-3.8-flash-medium"),
+        "critical": ("agy", "gemini-3.8-flash-medium"),
     },
     "sa": {
-        "standard": ("pi", "antigravity/gemini-3.8-flash"),
-        "critical": ("claude", "opus"),
+        "standard": ("agy", "gemini-4-hydrogen-medium"),
+        "critical": ("agy", "gemini-4-hydrogen-high"),
     },
     "investigator": {
-        "standard": ("pi", "opencode-go/deepseek-v4.1-flash"),
-        "critical": ("claude", "opus"),
+        "standard": ("agy", "gemini-4-hydrogen-medium"),
+        "critical": ("agy", "gemini-4-hydrogen-high"),
     },
     "researcher": {
-        "standard": ("pi", "antigravity/gemini-3.8-flash"),
-        "critical": ("pi", "antigravity/gemini-3.8-flash"),
+        "standard": ("agy", "gemini-4-hydrogen-medium"),
+        "critical": ("agy", "gemini-4-hydrogen-high"),
     },
     "coder": {
         "standard": ("pi", "opencode-go/deepseek-v4.1-flash"),
         "critical": ("claude", "opus"),
     },
     "refactor": {
-        "standard": ("pi", "antigravity/gemini-3.8-flash"),
+        "standard": ("pi", "opencode-go/deepseek-v4.1-flash"),
         "critical": ("claude", "opus"),
     },
     "reviewer": {
@@ -312,7 +303,7 @@ primary_routes = {
         "critical": ("claude", "opus"),
     },
     "tester": {
-        "standard": ("pi", "antigravity/claude-sonnet-4-6"),
+        "standard": ("claude", "sonnet"),
         "critical": ("claude", "sonnet"),
     },
 }
@@ -327,22 +318,22 @@ alternate_routes = {
     },
     "sa": {
         "standard": [],
-        "critical": [("claude", "fable")],
+        "critical": [],
     },
     "investigator": {
-        "standard": [("pi", "antigravity/gemini-3.8-flash")],
-        "critical": [("claude", "fable"), ("pi", "antigravity/gemini-3.8-flash")],
+        "standard": [],
+        "critical": [],
     },
     "researcher": {
         "standard": [],
         "critical": [],
     },
     "coder": {
-        "standard": [("claude", "fable"), ("pi", "antigravity/gemini-3.8-flash")],
+        "standard": [("claude", "fable")],
         "critical": [("claude", "fable"), ("pi", "opencode-go/deepseek-v4.1-flash")],
     },
     "refactor": {
-        "standard": [("pi", "opencode-go/deepseek-v4.1-flash")],
+        "standard": [],
         "critical": [("claude", "fable"), ("pi", "opencode-go/deepseek-v4.1-flash")],
     },
     "reviewer": {
@@ -350,13 +341,13 @@ alternate_routes = {
         "critical": [("claude", "fable"), ("pi", "antigravity/claude-opus-4-6")],
     },
     "tester": {
-        "standard": [("pi", "antigravity/gemini-3.8-flash")],
-        "critical": [("pi", "antigravity/gemini-3.8-flash")],
+        "standard": [("pi", "antigravity/claude-sonnet-4-6")],
+        "critical": [("pi", "antigravity/claude-sonnet-4-6")],
     },
 }
 fixed_roles = {
-    "orchestrator": "antigravity/gemini-3.8-flash",
-    "pm": "antigravity/gemini-3.8-flash",
+    "orchestrator": "gemini-3.8-flash-medium",
+    "pm": "gemini-3.8-flash-medium",
     "designer": "opus",
 }
 for name, config in team["roles"].items():
@@ -1312,19 +1303,23 @@ cat > "$TMP/runtime-bin/pi" <<'STUB'
 #!/usr/bin/env bash
 exit 1
 STUB
+cat > "$TMP/runtime-bin/agy" <<'STUB'
+#!/usr/bin/env bash
+exit 1
+STUB
 cat > "$TMP/runtime-bin/claude" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" > "$RUNTIME_STUB_LOG"
 STUB
-chmod +x "$TMP/runtime-bin/pi" "$TMP/runtime-bin/claude"
+chmod +x "$TMP/runtime-bin/pi" "$TMP/runtime-bin/agy" "$TMP/runtime-bin/claude"
 if RUNTIME_STUB_LOG="$TMP/runtime.log" HERDR_ENV=1 HOME="$TMP/home" \
   PATH="$TMP/runtime-bin:$PATH" \
   bin/agent-runtime --role orchestrator --runtime auto --cwd "$ROOT" \
   --initial-prompt "no-fallback" >/dev/null 2>&1; then
-  fail "fixed Pi Orchestrator silently fell back to Claude"
+  fail "fixed agy Orchestrator silently fell back to Claude"
 fi
 [ ! -e "$TMP/runtime.log" ] \
-  || fail "fixed Pi Orchestrator launched Claude as a fallback"
+  || fail "fixed agy Orchestrator launched Claude as a fallback"
 
 mkdir -p \
   "$TMP/team-home/.agents/agents" \
@@ -1419,6 +1414,14 @@ if [ "${1:-}" = "--version" ]; then
   exit 0
 fi
 printf '%s\n' "$*" > "$TEAM_CLAUDE_LOG"
+STUB
+cat > "$TMP/team-bin/agy" <<'STUB'
+#!/usr/bin/env bash
+if [ "${1:-}" = "--version" ]; then
+  echo "agy test"
+  exit 0
+fi
+printf '%s\nAGY_CLI_AUTO_COMPACT_OVERRIDE=%s\n' "$*" "${AGY_CLI_AUTO_COMPACT_OVERRIDE:-}" > "$TEAM_AGY_LOG"
 STUB
 cat > "$TMP/team-bin/agent-runtime" <<'STUB'
 #!/usr/bin/env bash
@@ -1635,8 +1638,8 @@ HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
   "$TMP/team-bin/herdr-team" check --cwd "$ROOT" \
   --registry "$TMP/team-registry.yaml" --runtime auto \
   > "$TMP/team-check.log"
-grep -q 'Pi healthy; auto will select Pi' "$TMP/team-check.log" \
-  || fail "herdr-team check did not prefer healthy Pi"
+grep -q 'agy healthy; auto will select agy' "$TMP/team-check.log" \
+  || fail "herdr-team check did not prefer healthy agy"
 if HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
   "$TMP/team-bin/herdr-team" check --cwd "$ROOT" \
   --registry "$TMP/team-registry.yaml" --model forbidden >/dev/null 2>&1; then
@@ -1644,8 +1647,8 @@ if HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
 fi
 HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
   "$TMP/team-bin/herdr-team" check --cwd "$ROOT" \
-  --registry "$TMP/team-registry.yaml" --runtime pi \
-  --model antigravity/gemini-3.8-flash >/dev/null \
+  --registry "$TMP/team-registry.yaml" --runtime agy \
+  --model gemini-3.8-flash-medium >/dev/null \
   || fail "herdr-team rejected the allowlisted Orchestrator model override"
 if HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
   "$TMP/team-bin/herdr-team" check --cwd "$ROOT" \
@@ -1716,14 +1719,14 @@ TEAM_HERDR_LOG="$TMP/team-herdr.log" TEAM_RUNTIME_LOG="$TMP/team-runtime.log" \
   HERDR_ENV=1 HERDR_PANE_ID=w1:p1 HOME="$TMP/team-home" \
   PATH="$TMP/team-bin:$PATH" \
   "$TMP/team-bin/herdr-team" --cwd "$ROOT" \
-  --registry "$TMP/team-registry.yaml" --runtime pi \
-  --model antigravity/gemini-3.8-flash --voice on >/dev/null
+  --registry "$TMP/team-registry.yaml" --runtime agy \
+  --model gemini-3.8-flash-medium --voice on >/dev/null
 grep -q '^pane rename w1:p1 orchestrator$' "$TMP/team-herdr.log" \
   || fail "herdr-team did not label the Orchestrator pane"
-grep -q '^--role orchestrator --runtime pi --label orchestrator --cwd ' \
+grep -q '^--role orchestrator --runtime agy --label orchestrator --cwd ' \
   "$TMP/team-runtime.log" \
   || fail "herdr-team did not launch the global Orchestrator"
-grep -q -- '--model antigravity/gemini-3.8-flash' \
+grep -q -- '--model gemini-3.8-flash-medium' \
   "$TMP/team-runtime.log" \
   || fail "herdr-team did not forward the Orchestrator model override"
 grep -q '^voice=on$' "$TMP/team-runtime.log" \
@@ -1890,70 +1893,51 @@ if HERDR_STUB_LOG="$TMP/shutdown.log" HERDR_ENV=1 HERDR_ROLE=coder \
   fail "shutdown allowed the global Orchestrator workspace to close"
 fi
 
-TEAM_PI_LOG="$TMP/team-pi.log" HERDR_ENV=1 HOME="$TMP/team-home" \
+TEAM_AGY_LOG="$TMP/team-agy-orchestrator.log" HERDR_ENV=1 HOME="$TMP/team-home" \
   PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role orchestrator --runtime pi --cwd "$ROOT" \
-  --initial-prompt "startup-test-pi" >/dev/null 2>&1
-grep -q 'startup-test-pi' "$TMP/team-pi.log" \
-  || fail "Pi did not receive the initial prompt"
-grep -q -- '--system-prompt' "$TMP/team-pi.log" \
-  || fail "Pi controller did not replace the coding system prompt"
-grep -q -- '--exclude-tools edit,write' "$TMP/team-pi.log" \
-  || fail "Pi controller lacks denied coding tools"
-grep -q -- '--model antigravity/gemini-3.8-flash' \
-  "$TMP/team-pi.log" \
-  || fail "Pi Orchestrator did not receive its canonical role model"
-grep -q -- '--extension .*auto-compact.ts' "$TMP/team-pi.log" \
-  || fail "Pi Orchestrator did not load the auto-compact extension"
-grep -q -- '--extension .*voice-notify.ts' "$TMP/team-pi.log" \
-  || fail "Pi Orchestrator did not load the voice notification extension"
-grep -q -- '--extension .*orchestrator-shutdown.ts' "$TMP/team-pi.log" \
-  || fail "Pi Orchestrator did not load the shutdown extension"
+  bin/agent-runtime --role orchestrator --runtime agy --cwd "$ROOT" \
+  --initial-prompt "startup-test-agy" >/dev/null 2>&1
+grep -q 'startup-test-agy' "$TMP/team-agy-orchestrator.log" \
+  || fail "agy did not receive the initial prompt"
+grep -q '^--model gemini-3.8-flash-medium --dangerously-skip-permissions -i ' \
+  "$TMP/team-agy-orchestrator.log" \
+  || fail "agy Orchestrator did not receive its canonical role model and unattended flag"
+grep -q 'AGY_CLI_AUTO_COMPACT_OVERRIDE=50%' "$TMP/team-agy-orchestrator.log" \
+  || fail "agy Orchestrator did not receive the 50% compaction threshold"
+grep -q 'Runtime-enforced role policy:' "$TMP/team-agy-orchestrator.log" \
+  || fail "agy Orchestrator did not receive the runtime policy in its opening message"
 
-TEAM_PI_LOG="$TMP/team-documenter-pi.log" HERDR_ENV=1 HOME="$TMP/team-home" \
+TEAM_AGY_LOG="$TMP/team-agy-documenter.log" HERDR_ENV=1 HOME="$TMP/team-home" \
   PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role documenter --runtime pi \
-  --model antigravity/gemini-3.8-flash --controller-role pm \
+  bin/agent-runtime --role documenter --runtime agy \
+  --model gemini-3.8-flash-medium --controller-role pm \
   --task-class document --task-tier standard --cwd "$ROOT" >/dev/null 2>&1
-grep -q -- '--append-system-prompt' "$TMP/team-documenter-pi.log" \
-  || fail "Documenter document mode did not receive write-capable tools"
-if grep -q -- '--exclude-tools edit,write' "$TMP/team-documenter-pi.log"; then
-  fail "Documenter document mode incorrectly lost write-capable tools"
-fi
-grep -q -- '--extension .*auto-compact.ts' "$TMP/team-documenter-pi.log" \
-  || fail "Pi Documenter did not load the auto-compact extension"
-if grep -q -- '--extension .*voice-notify.ts' "$TMP/team-documenter-pi.log"; then
-  fail "non-Human-facing Pi role loaded the voice notification extension"
-fi
-if grep -q -- 'orchestrator-shutdown.ts' "$TMP/team-documenter-pi.log"; then
-  fail "non-Orchestrator Pi role loaded the shutdown extension"
-fi
-grep -q -- 'task_class=document' "$TMP/team-documenter-pi.log" \
+grep -q -- 'task_class=document' "$TMP/team-agy-documenter.log" \
   || fail "Documenter document mode did not receive the task class policy"
-grep -q -- '--model antigravity/gemini-3.8-flash' "$TMP/team-documenter-pi.log" \
-  && grep -q -- 'routing_resolution=primary' "$TMP/team-documenter-pi.log" \
+grep -q -- '--model gemini-3.8-flash-medium' "$TMP/team-agy-documenter.log" \
+  && grep -q -- 'routing_resolution=primary' "$TMP/team-agy-documenter.log" \
   || fail "Documenter standard tier did not use its configured primary"
 
-TEAM_PI_LOG="$TMP/team-investigator-vault-pi.log" HERDR_ENV=1 \
+TEAM_AGY_LOG="$TMP/team-investigator-vault-agy.log" HERDR_ENV=1 \
   HOME="$TMP/team-home" \
   HERDR_TEAM_VAULT_PATH="$TMP/team-home/Workspaces/vault" \
   PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role investigator --runtime pi \
-  --model opencode-go/deepseek-v4.1-flash --controller-role pm \
+  bin/agent-runtime --role investigator --runtime agy \
+  --model gemini-4-hydrogen-medium --controller-role pm \
   --task-class investigation --knowledge-source vault \
   --vault-read-scope projects/smart_ai --task-tier standard \
   --cwd "$ROOT" >/dev/null 2>&1
 TEAM_VAULT_SCOPE="$(cd "$TMP/team-home/Workspaces/vault/projects/smart_ai" && pwd -P)"
-grep -q -- 'knowledge_source=vault' "$TMP/team-investigator-vault-pi.log" \
+grep -q -- 'knowledge_source=vault' "$TMP/team-investigator-vault-agy.log" \
   && grep -q -- "vault_read_scope=$TEAM_VAULT_SCOPE" \
-    "$TMP/team-investigator-vault-pi.log" \
-  && grep -q -- 'may_vault_read=true' "$TMP/team-investigator-vault-pi.log" \
+    "$TMP/team-investigator-vault-agy.log" \
+  && grep -q -- 'may_vault_read=true' "$TMP/team-investigator-vault-agy.log" \
   || fail "Investigator did not receive the resolved scoped vault policy"
 if HERDR_ENV=1 HOME="$TMP/team-home" \
   HERDR_TEAM_VAULT_PATH="$TMP/team-home/Workspaces/vault" \
   PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role investigator --runtime pi \
-  --model opencode-go/deepseek-v4.1-flash --controller-role pm \
+  bin/agent-runtime --role investigator --runtime agy \
+  --model gemini-4-hydrogen-medium --controller-role pm \
   --task-class investigation --knowledge-source vault --vault-read-scope . \
   --task-tier standard --cwd "$ROOT" >/dev/null 2>&1; then
   fail "agent-runtime accepted the entire vault as a retrieval scope"
@@ -1961,58 +1945,56 @@ fi
 if HERDR_ENV=1 HOME="$TMP/team-home" \
   HERDR_TEAM_VAULT_PATH="$TMP/team-home/Workspaces/vault" \
   PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role researcher --runtime pi \
-  --model antigravity/gemini-3.8-flash --controller-role pm \
+  bin/agent-runtime --role researcher --runtime agy \
+  --model gemini-4-hydrogen-medium --controller-role pm \
   --task-class investigation --knowledge-source vault \
   --vault-read-scope projects/smart_ai --task-tier standard \
   --cwd "$ROOT" >/dev/null 2>&1; then
   fail "agent-runtime allowed a non-Investigator vault retrieval"
 fi
 
-TEAM_PI_LOG="$TMP/team-pm-document-pi.log" HERDR_ENV=1 HOME="$TMP/team-home" \
+TEAM_AGY_LOG="$TMP/team-agy-pm-document.log" HERDR_ENV=1 HOME="$TMP/team-home" \
   PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role pm --runtime pi \
+  bin/agent-runtime --role pm --runtime agy \
   --controller-role orchestrator \
   --task-class document --cwd "$ROOT" >/dev/null 2>&1
-grep -q -- '--exclude-tools edit,write' "$TMP/team-pm-document-pi.log" \
-  || fail "PM document task retained write-capable tools"
+grep -q -- 'repo_mode=read_only' "$TMP/team-agy-pm-document.log" \
+  || fail "PM document task did not carry the read-only repo policy"
 
-TEAM_PI_LOG="$TMP/team-pm-readonly-pi.log" HERDR_ENV=1 HOME="$TMP/team-home" \
+TEAM_AGY_LOG="$TMP/team-agy-pm-readonly.log" HERDR_ENV=1 HOME="$TMP/team-home" \
   PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role pm --runtime pi \
+  bin/agent-runtime --role pm --runtime agy \
   --controller-role orchestrator \
   --task-class feature --cwd "$ROOT" >/dev/null 2>&1
-grep -q -- '--exclude-tools edit,write' "$TMP/team-pm-readonly-pi.log" \
-  || fail "PM retained write-capable tools outside document mode"
-grep -q -- '--extension .*voice-notify.ts' "$TMP/team-pm-readonly-pi.log" \
-  || fail "Pi PM did not load the voice ownership extension"
+grep -q -- 'repo_mode=read_only' "$TMP/team-agy-pm-readonly.log" \
+  || fail "PM did not carry the read-only repo policy outside document mode"
 
 if HERDR_ENV=1 HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role pm --runtime pi --model opencode-go/deepseek-v4.1-flash \
+  bin/agent-runtime --role pm --runtime agy --model gemini-3.8-flash-medium \
   --controller-role orchestrator --task-class feature --task-tier standard \
   --cwd "$ROOT" >/dev/null 2>&1; then
   fail "agent-runtime accepted task-tier routing for fixed PM"
 fi
-TEAM_PI_LOG="$TMP/team-pm-fixed-pi.log" HERDR_ENV=1 HOME="$TMP/team-home" \
+TEAM_AGY_LOG="$TMP/team-agy-pm-fixed.log" HERDR_ENV=1 HOME="$TMP/team-home" \
   PATH="$TMP/team-bin:$PATH" \
   bin/agent-runtime --role pm --controller-role orchestrator \
   --task-class feature --cwd "$ROOT" >/dev/null 2>&1
-grep -q -- '--model antigravity/gemini-3.8-flash' "$TMP/team-pm-fixed-pi.log" \
+grep -q -- '--model gemini-3.8-flash-medium' "$TMP/team-agy-pm-fixed.log" \
   || fail "fixed PM did not resolve its sole configured pair"
 if HERDR_ENV=1 HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role pm --runtime pi --model opencode-go/union-alpha \
+  bin/agent-runtime --role pm --runtime agy --model gemini-unlisted \
   --controller-role orchestrator --task-class feature --cwd "$ROOT" >/dev/null 2>&1; then
   fail "agent-runtime accepted an unlisted model override for fixed PM"
 fi
 
-TEAM_PI_LOG="$TMP/team-pm-delivery-pi.log" HERDR_ENV=1 HOME="$TMP/team-home" \
+TEAM_AGY_LOG="$TMP/team-agy-pm-delivery.log" HERDR_ENV=1 HOME="$TMP/team-home" \
   PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role pm --runtime pi \
+  bin/agent-runtime --role pm --runtime agy \
   --controller-role orchestrator \
   --task-class delivery --cwd "$ROOT" >/dev/null 2>&1
-grep -q -- '--exclude-tools edit,write' "$TMP/team-pm-delivery-pi.log" \
-  || fail "PM delivery task retained write-capable tools"
-grep -q -- 'task_class=delivery' "$TMP/team-pm-delivery-pi.log" \
+grep -q -- 'repo_mode=read_only' "$TMP/team-agy-pm-delivery.log" \
+  || fail "PM delivery task did not carry the read-only repo policy"
+grep -q -- 'task_class=delivery' "$TMP/team-agy-pm-delivery.log" \
   || fail "PM delivery task class was not forwarded"
 
 TEAM_PI_LOG="$TMP/team-supervisor-pi.log" HERDR_ENV=1 HOME="$TMP/team-home" \
@@ -2094,9 +2076,11 @@ from pathlib import Path
 
 path = Path(sys.argv[1])
 team = json.loads(path.read_text())
-# Fixed PM must keep an enabled default while its shipped provider is disabled.
-team["roles"]["pm"]["models"] = {"claude": ["sonnet"]}
-team["roles"]["pm"]["default_model"] = "sonnet"
+# Fixed PM and Orchestrator keep an enabled default while their shipped
+# provider is disabled, so the case under test is the routed role's failover.
+for fixed_role in ("orchestrator", "pm"):
+    team["roles"][fixed_role]["models"] = {"claude": ["sonnet"]}
+    team["roles"][fixed_role]["default_model"] = "sonnet"
 # Disable OpenCode Go, and keep only disabled-provider alternates, so the coder
 # case below has no enabled alternate at all; the supervisor keeps its Claude
 # alternate and still fails over. Filtering by provider (not by one model name)
@@ -2191,8 +2175,8 @@ if HERDR_ENV=1 HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
   fail "agent-runtime accepted an alternate without --routing-exception"
 fi
 if HERDR_ENV=1 HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role reviewer --runtime pi \
-  --model antigravity/gemini-3.8-flash --task-tier critical --routing-exception \
+  bin/agent-runtime --role sa --runtime claude \
+  --model fable --task-tier standard --routing-exception \
   --cwd "$ROOT" >/dev/null 2>&1; then
   fail "agent-runtime accepted an allowlisted model that is not a configured alternate"
 fi
@@ -2211,17 +2195,17 @@ if HERDR_ENV=1 HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
   --task-tier standard --cwd "$ROOT" >/dev/null 2>&1; then
   fail "agent-runtime accepted a model from another runtime allowlist"
 fi
-TEAM_PI_LOG="$TMP/team-orchestrator-explicit.log" HERDR_ENV=1 HOME="$TMP/team-home" \
+TEAM_AGY_LOG="$TMP/team-orchestrator-explicit.log" HERDR_ENV=1 HOME="$TMP/team-home" \
   PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role orchestrator --runtime pi \
-  --model antigravity/gemini-3.8-flash \
+  bin/agent-runtime --role orchestrator --runtime agy \
+  --model gemini-3.8-flash-medium \
   --cwd "$ROOT" >/dev/null 2>&1 \
   || fail "agent-runtime rejected the allowlisted fixed-role model override"
-grep -q -- '--model antigravity/gemini-3.8-flash' \
+grep -q -- '--model gemini-3.8-flash-medium' \
   "$TMP/team-orchestrator-explicit.log" \
-  || fail "Pi Orchestrator did not receive the selected override model"
+  || fail "agy Orchestrator did not receive the selected override model"
 if HERDR_ENV=1 HOME="$TMP/team-home" PATH="$TMP/team-bin:$PATH" \
-  bin/agent-runtime --role orchestrator --runtime pi --model opus \
+  bin/agent-runtime --role orchestrator --runtime agy --model opus \
   --cwd "$ROOT" >/dev/null 2>&1; then
   fail "agent-runtime accepted an unlisted fixed-role model override"
 fi
@@ -2815,7 +2799,7 @@ HERDR_STUB_LOG="$TMP/spawn-vault.log" \
   bin/spawn-agent --pane w1:p7 --role investigator --project smart_ai \
   --task-class investigation --knowledge-source vault \
   --vault-read-scope projects/smart_ai --cwd "$TMP/spawn-repo" \
-  --runtime pi --model opencode-go/deepseek-v4.1-flash \
+  --runtime agy --model gemini-4-hydrogen-medium \
   --task-tier standard >/dev/null
 grep -q -- '--knowledge-source vault --vault-read-scope' "$TMP/spawn-vault.log" \
   && grep -q -- "HERDR_TEAM_VAULT_PATH=$TMP/team-home/Workspaces/vault" \
@@ -2847,9 +2831,11 @@ from pathlib import Path
 
 path = Path(sys.argv[1])
 team = json.loads(path.read_text())
-# Fixed PM must keep an enabled default while its shipped provider is disabled.
-team["roles"]["pm"]["models"] = {"claude": ["sonnet"]}
-team["roles"]["pm"]["default_model"] = "sonnet"
+# Fixed PM and Orchestrator keep an enabled default while their shipped
+# provider is disabled, so the case under test is the routed role's failover.
+for fixed_role in ("orchestrator", "pm"):
+    team["roles"][fixed_role]["models"] = {"claude": ["sonnet"]}
+    team["roles"][fixed_role]["default_model"] = "sonnet"
 team["disabled_model_providers"] = ["opencode-go"]
 path.write_text(json.dumps(team, indent=2) + "\n")
 PY
@@ -2975,8 +2961,8 @@ if HERDR_STUB_LOG="$TMP/spawn-rejected.log" \
   SPAWN_STARTUP_DELAY_SECONDS=0 PATH="$TMP/herdr-bin:$PATH" \
   bin/spawn-agent --pane w1:p10 --role investigator --project smart_ai \
   --task-class investigation --knowledge-source vault --vault-read-scope . \
-  --cwd "$TMP/spawn-repo" --runtime pi \
-  --model opencode-go/deepseek-v4.1-flash --task-tier standard \
+  --cwd "$TMP/spawn-repo" --runtime agy \
+  --model gemini-4-hydrogen-medium --task-tier standard \
   >/dev/null 2>&1; then
   fail "spawn-agent accepted the entire vault as a retrieval scope"
 fi

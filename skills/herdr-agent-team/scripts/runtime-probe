@@ -20,7 +20,7 @@ for arg in "$@"; do
   esac
 done
 
-RUNTIMES="pi hermes codex claude opencode kiro-cli"
+RUNTIMES="pi hermes codex claude opencode kiro-cli agy"
 
 help_text() {
   case "$1" in
@@ -67,10 +67,13 @@ for runtime in $RUNTIMES; do
       claude) ask_re='--print|-p\b' ;;
       opencode) ask_re='^ *run\b' ;;
       kiro-cli) ask_re='--no-interactive' ;;
+      agy) ask_re='--print|-p\b' ;;
     esac
     if has "$ask_re" "$help"; then ask=yes; else ask=no; fi
     if has '(^|[[:space:]])(--model|-m)([[:space:]]|,|=|>|$)' "$help"; then model=yes; else model=no; fi
     if has '--system-prompt|--append-system-prompt|--agent' "$help"; then system=yes; else system=no; fi
+    # agy's --agent selects a configured agent; it takes no system-prompt text.
+    [ "$runtime" = agy ] && system=no
     if has '--resume|--session|--continue|^ *resume' "$help"; then resume=yes; else resume=no; fi
     if has '--dangerously-skip-permissions|--full-auto|--sandbox|--auto-approve|--trust-all-tools|--yes\b' "$help"; then perms=yes; else perms=no; fi
   else
@@ -98,3 +101,4 @@ printf '\nask = non-interactive one-shot; permissions is per-runtime\n'
 printf 'pi: -p --model --system-prompt | hermes: -z -m --provider\n'
 printf 'codex: exec -m --full-auto | claude: -p --model --append-system-prompt --dangerously-skip-permissions\n'
 printf 'opencode: run -m --agent | kiro-cli: chat --no-interactive --model --trust-all-tools\n'
+printf 'agy: -p --model --dangerously-skip-permissions (no system-prompt flag)\n'

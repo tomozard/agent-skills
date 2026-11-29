@@ -419,7 +419,7 @@ try:
 except Exception:
     team, entry = {}, {}
 models = entry.get("models") or {}
-order = team.get("runtime_order") or ["pi", "claude"]
+order = team.get("runtime_order") or ["pi", "claude", "agy"]
 pair = ((entry.get("routing") or {}).get(tier) or {}).get("primary") or {} if tier else {}
 runtime = want_runtime or pair.get("runtime") or ""
 model = want_model or pair.get("model") or ""
@@ -434,11 +434,11 @@ PY
   [ -n "$RUNTIME" ] || RUNTIME="$RESOLVED_RUNTIME"
   [ -n "$MODEL" ] || MODEL="$RESOLVED_MODEL"
 fi
-[ -n "$RUNTIME" ] || die "role $ROLE: cannot resolve a runtime; pass --runtime pi|claude"
+[ -n "$RUNTIME" ] || die "role $ROLE: cannot resolve a runtime; pass --runtime pi|claude|agy"
 [ -n "$MODEL" ] || die "role $ROLE has no $RUNTIME model in .agents/team.json: pass --model"
 case "$RUNTIME" in
-  pi|claude) ;;
-  *) die "--runtime must be pi or claude, got '$RUNTIME'" ;;
+  pi|claude|agy) ;;
+  *) die "--runtime must be pi, claude, or agy, got '$RUNTIME'" ;;
 esac
 
 case "$COMMIT_MODE" in

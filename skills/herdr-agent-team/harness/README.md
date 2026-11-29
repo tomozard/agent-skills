@@ -251,8 +251,8 @@ Validate an OKF bundle manually with:
 validate-okf /Users/arsan_t/Workspaces/vault
 ```
 
-The Orchestrator has a fixed Pi runtime and an Antigravity Gemini 3.8 Flash
-default; `auto` resolves the default without fallback. To select its runtime
+The Orchestrator has a fixed agy runtime with the `gemini-3.8-flash-medium` model;
+`auto` resolves that default without fallback. To select its runtime
 explicitly:
 
 ```bash
@@ -262,7 +262,7 @@ herdr-team --runtime pi
 To pass the allowlisted Orchestrator model explicitly on a new startup:
 
 ```bash
-herdr-team --runtime pi --model antigravity/gemini-3.8-flash
+herdr-team --runtime pi --model opencode-go/deepseek-v4.1-flash
 ```
 
 The model option applies only when starting an Orchestrator. If one is already
@@ -270,9 +270,8 @@ running, restart it before selecting another model.
 
 `.agents/team.json` schema v4 stores ordered runtime/model allowlists and the
 machine-readable primary/alternate route for every `standard` and
-`critical` routed child assignment. Orchestrator defaults to Pi
-`antigravity/gemini-3.8-flash`, PM is fixed to Pi `antigravity/gemini-3.8-flash`, and
-Designer is fixed to Claude `opus`;
+`critical` routed child assignment. Orchestrator and PM are fixed to agy
+`gemini-3.8-flash-medium`, and Designer is fixed to Claude `opus`;
 none has tier routing. Before every routed child
 spawn, its owning controller scores Scope, Ambiguity, Reasoning, Risk, and
 Evidence from 0 to 2, records the assessment, and passes `--task-tier`,
@@ -283,8 +282,10 @@ requires `--routing-exception`. There is no silent fallback or separate Human
 model-approval round.
 
 The top-level `disabled_model_providers` array disables a provider globally
-without removing its models or routes. It is currently empty, so every
-configured provider is enabled. When a configured tier
+without removing its models or routes. It currently lists `antigravity`, the
+provider whose `gemini-3.8-flash` model was removed from the roster; that
+provider is therefore impossible to launch while the rest of the roster stays
+enabled. When a configured tier
 primary is disabled, the runtime selects the first enabled alternate in order,
 records an explicit failover, and marks the effective launch as a routing
 exception. A tier with no enabled alternate stops before launch; the runtime
@@ -293,40 +294,38 @@ disabled fixed-role defaults remain invalid. The setting does not stop or
 change an agent session that is already running.
 
 Controller-selected roles route each assignment to the configured tier
-primary shown in `.agents/protocols/communication.md`. Researcher and
-Documenter use Pi `antigravity/gemini-3.8-flash` for every tier. Planner,
-Supervisor, and Verifier tiers rotate across three Pi families - `opencode-go/
-deepseek-v4.1-flash`, `antigravity/claude-sonnet-4-6`, and
-`antigravity/gemini-3.8-flash` - so planning and review do not run on one
-model lineage; Supervisor stays on the fast Pi model at every tier. Every
+primary shown in `.agents/protocols/communication.md`. Documenter uses agy
+`gemini-3.8-flash-medium` for every tier. SA, Investigator and Researcher use agy
+`gemini-4-hydrogen` (standard `medium`, critical `high`). Coder and Refactor stay
+on Pi at standard and Claude `opus` at critical. Reviewer and Tester stay on
+Claude, so a writer never verifies itself. Supervisor stays on the fast Pi model
+at every tier. Every
 judgment or implementation critical tier uses Claude `opus`, except Tester
 which uses Claude `sonnet`. Reviewer and Tester carry explicit alternates so a
-writer never verifies itself: Reviewer falls back to
-`antigravity/gemini-3.8-flash` on both tiers, and Tester
-falls back to `antigravity/gemini-3.8-flash` on standard and
-`antigravity/gemini-3.8-flash` on critical. Those alternates exist only for
-the independence rule - a disabled primary with no enabled alternate stops every
-route whose primary uses it. The fixed Orchestrator, PM, and Designer
-roles retain their policy-defined models.
+writer never verifies itself: Reviewer falls back to Claude `fable` and
+`antigravity/claude-opus-4-6`; Tester falls back to
+`antigravity/claude-sonnet-4-6`. Those antigravity entries are recorded for
+one-line re-enablement, but the disabled provider means they cannot launch
+today - a disabled primary with no enabled alternate stops every route whose
+primary uses it. The fixed Orchestrator, PM, and Designer roles retain their
+policy-defined models.
 
 | Role | Runtime | Ordered models |
 |---|---|---|
-| PM (fixed) | Pi | `antigravity/gemini-3.8-flash` (multimodal: the Human chat pane) |
+| Orchestrator (fixed) | agy | `gemini-3.8-flash-medium` |
+| PM (fixed) | agy | `gemini-3.8-flash-medium` |
 | Supervisor | Pi | `opencode-go/deepseek-v4.1-flash` |
-| SA | Pi | `antigravity/gemini-3.8-flash` |
-| SA | Claude | `opus` |
-| Investigator | Pi | `opencode-go/deepseek-v4.1-flash`, `antigravity/gemini-3.8-flash` |
-| Investigator | Claude | `opus` |
-| Researcher | Pi | `antigravity/gemini-3.8-flash` |
+| SA | agy | `gemini-4-hydrogen-medium` (standard), `gemini-4-hydrogen-high` (critical) |
+| Investigator | agy | `gemini-4-hydrogen-medium` (standard), `gemini-4-hydrogen-high` (critical) |
+| Researcher | agy | `gemini-4-hydrogen-medium` (standard), `gemini-4-hydrogen-high` (critical) |
 | Designer (fixed) | Claude | `opus` |
-| Documenter | Pi | `antigravity/gemini-3.8-flash` |
-| Coder | Pi | `opencode-go/deepseek-v4.1-flash`, `antigravity/gemini-3.8-flash` |
-| Coder | Claude | `opus` |
-| Refactor | Pi | `opencode-go/deepseek-v4.1-flash`, `antigravity/gemini-3.8-flash` |
-| Refactor | Claude | `opus` |
-| Reviewer | Claude | `haiku` (standard), `opus` (critical) |
-| Tester | Pi | `antigravity/claude-sonnet-4-6`, `antigravity/gemini-3.8-flash` |
-| Tester | Claude | `sonnet` |
+| Documenter | agy | `gemini-3.8-flash-medium` |
+| Coder | Pi | `opencode-go/deepseek-v4.1-flash` |
+| Coder | Claude | `opus`, `fable` |
+| Refactor | Pi | `opencode-go/deepseek-v4.1-flash` |
+| Refactor | Claude | `opus`, `fable` |
+| Reviewer | Claude | `haiku` (standard), `opus` (critical); Pi `antigravity/claude-opus-4-6` disabled |
+| Tester | Claude | `sonnet` (both tiers); Pi `antigravity/claude-sonnet-4-6` disabled |
 
 The exact routing policy is authoritative in `.agents/team.json`; the readable
 assessment contract and primary routing table are documented in
@@ -410,8 +409,10 @@ Mapping between the two runtimes:
 
 Both launchers start every role through `bin/agent-runtime` with
 `env HERDR_ENV=1`, so the canonical prompt, policy block and model allowlist
-from this repo are reused unchanged; the runtime is Pi, as the routing policy
-requires.
+from this repo are reused unchanged. The runtime for each role is the one the
+routing policy names: agy for Orchestrator, PM, Documenter, SA, Investigator
+and Researcher; Pi for Coder, Refactor and Supervisor; Claude for Designer,
+Reviewer and Tester.
 
 `herdr-app-team` writes its brief to
 `~/.local/state/herdr-app-team/<space>/orchestrator-brief.md` and seeds it
@@ -595,10 +596,12 @@ uninstall.sh
 
 The Pi runtime provides `/shutdown` as an explicit Orchestrator command. It
 routes to the existing team shutdown protocol and does not replace Pi's
-built-in `/quit` command. The standalone `shutdown` form remains as a
-compatibility path. Pi sessions also auto-compact after the active agent run
-has fully settled, with no queued messages remaining, when context usage
-exceeds 50%. The manual `/compact` command remains available. There is no MCP
+built-in `/quit` command. On agy there is no `/shutdown` command; type the
+standalone `shutdown` message instead, which is the same compatibility path.
+Pi sessions auto-compact after the active agent run has fully settled, with no
+queued messages remaining, when context usage exceeds 50%. agy sessions compact
+at the same 50% threshold through `AGY_CLI_AUTO_COMPACT_OVERRIDE`, and the manual
+`/compact` command remains available on both. There is no MCP
 catalog in this runtime.
 
 ## Task Board
