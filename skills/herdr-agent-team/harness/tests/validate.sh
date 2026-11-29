@@ -2663,8 +2663,16 @@ if glab_guard_test mr create --repo "$GLAB_REPO_URL" \
   --description "authorized PR body" --push >/dev/null 2>&1; then
   fail "GitLab MR create was allowed to push"
 fi
-if GLAB_TEST_ROLE=pm glab_guard_test mr list >/dev/null 2>&1; then
-  fail "PM was allowed GitLab inspection"
+if ! GLAB_TEST_ROLE=pm glab_guard_test mr list >/dev/null 2>&1; then
+  fail "PM was denied read-only GitLab mr list"
+fi
+if GLAB_TEST_ROLE=pm glab_guard_test mr create --repo "$GLAB_REPO_URL" \
+  --source-branch feature --target-branch dev --title "Test MR" \
+  --description "pm body" --yes >/dev/null 2>&1; then
+  fail "PM was allowed to create a GitLab MR"
+fi
+if GLAB_TEST_ROLE=pm glab_guard_test api projects >/dev/null 2>&1; then
+  fail "PM was allowed raw GitLab API access"
 fi
 if GLAB_TEST_CAPABILITY=false glab_guard_test mr create \
   --repo "$GLAB_REPO_URL" --source-branch feature --target-branch dev --title "Test MR" \

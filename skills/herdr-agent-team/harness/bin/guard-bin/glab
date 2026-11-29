@@ -23,7 +23,11 @@ if [ -z "$REAL_GLAB" ] || [ ! -x "$REAL_GLAB" ]; then
 fi
 
 if [ "$ROLE" = "pm" ]; then
-  deny "GitLab access is executor-only"
+  # PM may read GitLab state only; every write and every other command is executor-only.
+  case "${1:-}:${2:-}" in
+    mr:list|mr:view|repo:view|auth:status) ;;
+    *) deny "GitLab write or API access is executor-only" ;;
+  esac
 fi
 
 case "${1:-}:${2:-}" in
