@@ -1,24 +1,26 @@
 #!/usr/bin/env bash
 
-# Project-managed Thai TTS adapter: gTTS only.
+# Project-managed Thai TTS adapter: VoxCPM (fahsai) first, gTTS as fallback.
 #
-# Speak a short Thai line with gtts-cli, caching by text+speed so a repeated line
-# costs no network. There is deliberately no local model and no offline `say`
-# fallback: if gTTS cannot run (no network, missing CLI) the adapter says so on
-# stderr and exits non-zero instead of switching to a voice nobody chose.
+# Preferred engine: VoxCPM via ~/bin/tts-speak-voxcpm, which drives the local
+# voxsay preset voice `fahsai` (ฟ้าใส). When that adapter is missing, disabled
+# (TTS_VOXCPM_DISABLE=1) or exits non-zero, the line falls through to gTTS:
+# speak a short Thai line with gtts-cli, caching by text+speed so a repeated
+# line costs no network. VoiceStudio / OmniVoice is no longer probed.
 
 set -u
 
 TEXT="${1:-}"
 [ -n "$TEXT" ] || exit 0
 
-# Preferred engine: VoiceStudio OmniVoice with the Thai-native profile the Human
-# approved (band-pass PA chain, speed 0.9). Falls back to gTTS below when the
-# backend is not running, so a machine without VoiceStudio still speaks.
-OMNI_BIN="${TTS_OMNI_BIN:-$HOME/bin/tts-speak-omni}"
-if [ -x "$OMNI_BIN" ] && [ "${TTS_OMNI_DISABLE:-0}" != "1" ] \
-  && curl -s --max-time 2 -o /dev/null --fail "${VS_URL:-http://127.0.0.1:3900}/.well-known/voicestudio-speech"; then
-  exec "$OMNI_BIN" "$TEXT"
+# Preferred engine: VoxCPM preset voice fahsai through voxsay (~/bin adapter).
+# Falls back to gTTS below only when VoxCPM fails, is missing, or is disabled.
+VOX_BIN="${TTS_VOXCPM_BIN:-$HOME/bin/tts-speak-voxcpm}"
+if [ -x "$VOX_BIN" ] && [ "${TTS_VOXCPM_DISABLE:-0}" != "1" ]; then
+  if "$VOX_BIN" "$TEXT"; then
+    exit 0
+  fi
+  echo "tts-thai: voxcpm failed; falling back to gTTS" >&2
 fi
 
 # Thai accent for English loanwords: the engine's accent comes from the voice,
