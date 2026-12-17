@@ -59,12 +59,13 @@ def build_pm_brief(
         else "\n   - (no prior project entries found in Vault)"
     )
     initial_task_line = f"- Selected startup task: {initial_task.strip()}\n" if initial_task and initial_task.strip() else ""
+    ack_text = f"[ACK] from: pm-{project['slug']} -> to: orchestrator manager ready for {project['slug']}"
     ack_cmd = (
-        core.rex_send_message_cmd(controller, f"[ACK] manager ready for {project['slug']}")
+        core.rex_send_message_cmd(controller, ack_text)
         if transport == "rex"
-        else f"herdr pane send-text {controller} \"[ACK] manager ready for {project['slug']}\" && herdr pane send-keys {controller} enter"
+        else f"herdr pane send-text {controller} \"{ack_text}\" && herdr pane send-keys {controller} enter"
         if transport == "tui"
-        else f"hc send {controller} \"[ACK] manager ready for {project['slug']}\""
+        else f"hc send {controller} \"{ack_text}\""
     )
     auto_note = (
         f"\n   - **In `auto` mode (`{dm_desc}`):** Before delegating a task, run `{decide_bin} --task \"<human request>\"` "
@@ -191,6 +192,7 @@ def main() -> int:
             cwd=project["path"],
             role_prompt=role_prompt,
             initial_prompt=brief,
+            cfg=cfg,
         )
     except ValueError as exc:
         print(f"hteam-open-project: {exc}", file=sys.stderr)
@@ -207,6 +209,7 @@ def main() -> int:
             "HERDR_PROJECT_MODE": active_mode,
         }
     )
+    extra_env.update(core.voice_env("pm", cfg))
     full_argv = core.wrap_guarded_env("pm", "read_only", extra_env, agent_argv, auto_close_tab=True)
 
     space_name = project["slug"]

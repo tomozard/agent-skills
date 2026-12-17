@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN = ROOT / "bin"
@@ -1715,6 +1716,181 @@ esac
                 check=True,
             )
             self.assertEqual(json.loads(res.stdout)["controller"], expected, transport)
+
+    def test_voice_env_and_pi_extension_role_scoping(self) -> None:
+        cfg_on = {"voice_notify": True}
+        with mock.patch.object(core.sys, "platform", "darwin"), mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("HERDR_VOICE_MODE", None)
+            expected = {
+                "HERDR_VOICE_MODE": "on",
+                "HERDR_VOICE_NOTIFY": "1",
+                "HERDR_VOICE_NOTIFY_BIN": os.path.expanduser("~/bin/voice-notify"),
+                "HERDR_VOICE_OWNER_SCOPE": "pane",
+            }
+            self.assertEqual(core.voice_env("pm", cfg_on), expected)
+            self.assertEqual(core.voice_env("orchestrator", cfg_on), expected)
+            self.assertEqual(core.voice_env("coder", cfg_on), {})
+            self.assertEqual(core.voice_env("pm", {"voice_notify": False}), {})
+            os.environ["HERDR_VOICE_MODE"] = "off"
+            self.assertEqual(
+                core.voice_env("pm", cfg_on),
+                {"HERDR_VOICE_MODE": "off", "HERDR_VOICE_NOTIFY": "0"},
+            )
+        with mock.patch.object(core.sys, "platform", "linux"):
+            self.assertEqual(core.voice_env("pm", cfg_on), {})
+
+        fake_ext = self.tmp_path / "voice-notify.ts"
+        fake_ext.write_text("// stub\n", encoding="utf-8")
+        old_ext = core.VOICE_EXTENSION_PATH
+        core.VOICE_EXTENSION_PATH = str(fake_ext)
+        self.addCleanup(setattr, core, "VOICE_EXTENSION_PATH", old_ext)
+
+        def argv_for(role: str, cfg: dict, env_mode: str | None = None) -> list[str]:
+            env = dict(os.environ)
+            if env_mode is None:
+                env.pop("HERDR_VOICE_MODE", None)
+            else:
+                env["HERDR_VOICE_MODE"] = env_mode
+            with mock.patch.dict(os.environ, env, clear=True):
+                argv, _ = core.build_agent_argv(
+                    role=role,
+                    runtime="pi",
+                    model="test-model",
+                    label=f"{role}-demo",
+                    cwd=str(self.project_dir),
+                    role_prompt="PROMPT",
+                    cfg=cfg,
+                )
+            return argv
+
+        for role in ("pm", "orchestrator"):
+            argv = argv_for(role, cfg_on)
+            self.assertIn("--extension", argv, role)
+            idx = argv.index("--extension")
+            self.assertEqual(argv[idx + 1], str(fake_ext), role)
+
+        coder_on = argv_for("coder", cfg_on)
+        self.assertNotIn("--extension", coder_on)
+        self.assertEqual(coder_on, argv_for("coder", {"voice_notify": False}))
+        for role in ("pm", "orchestrator"):
+            self.assertNotIn("--extension", argv_for(role, {"voice_notify": False}))
+            self.assertNotIn("--extension", argv_for(role, cfg_on, env_mode="off"))
+
+    def test_voice_config_load_whitelist(self) -> None:
+        default_cfg = core.load_config(self.cfg_path)
+        self.assertTrue(default_cfg["voice_notify"])
+        self.cfg_path.write_text(json.dumps({"voice_notify": False}), encoding="utf-8")
+        loaded = core.load_config(self.cfg_path)
+        self.assertFalse(loaded["voice_notify"])
+
+    def test_pm_ready_ack_format(self) -> None:
+        res = subprocess.run(
+            [
+                str(BIN / "hteam-open-project"),
+                "demo_app",
+                "--controller",
+                "t10",
+                "--mode",
+                "fix",
+                "--runtime",
+                "pi",
+                "--dry-run",
+            ],
+            env=self._env(),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        payload = json.loads(res.stdout)
+        argv_text = " ".join(payload["argv"])
+        self.assertIn("[ACK] from: pm-demo_app", argv_text)
+        self.assertIn("manager ready for demo_app", argv_text)
+        pm_text = (ROOT / "roles" / "pm.md").read_text(encoding="utf-8")
+        self.assertIn("[ACK] from: pm-", pm_text)
+        self.assertIn("manager ready for", pm_text)
+
+    def test_voice_ready_prompt_rules(self) -> None:
+        for name in ("pm.md", "orchestrator.md"):
+            text = (ROOT / "roles" / name).read_text(encoding="utf-8")
+            self.assertIn("80", text, name)
+            self.assertIn("fahsai", text, name)
+            self.assertIn("ค่ะ", text, name)
+            self.assertIn("คะ", text, name)
+            self.assertIn("never `ผม`/`ครับ`", text, name)
+            self.assertIn("blank line", text, name)
+        pm_text = (ROOT / "roles" / "pm.md").read_text(encoding="utf-8")
+        self.assertNotIn("voice-notify", pm_text.replace("Never call `voice-notify`", ""))
+        self.assertIn("never call", pm_text.lower())
+        orch_text = (ROOT / "roles" / "orchestrator.md").read_text(encoding="utf-8")
+        self.assertIn("Workspace Registry", orch_text)
+        self.assertIn("ตรวจสอบ Workspace Registry เรียบร้อยแล้วค่ะ", orch_text)
+
+    def test_voice_notify_pane_owner_scope_route_a(self) -> None:
+        helper = ROOT.parent / "skills" / "herdr-agent-team" / "harness" / "bin" / "voice-notify"
+        self.assertTrue(helper.is_file())
+        uname_stub = self.tmp_path / "uname_bin"
+        uname_stub.mkdir()
+        uname = uname_stub / "uname"
+        uname.write_text("#!/usr/bin/env bash\nprintf 'Darwin\\n'\n", encoding="utf-8")
+        uname.chmod(0o755)
+
+        def run_voice(action: str, cfg_dir: Path, extra: dict[str, str], message: str) -> None:
+            env = os.environ.copy()
+            for key in ("HERDR_VOICE_OWNER_FILE", "HERDR_VOICE_LOG_FILE", "HERDR_PANE_ID", "HC_TERMINAL_ID"):
+                env.pop(key, None)
+            env.update(
+                {
+                    "PATH": f"{uname_stub}:{env.get('PATH', '')}",
+                    "HERDR_VOICE_CONFIG_DIR": str(cfg_dir),
+                    "HERDR_VOICE_LOG_FILE": str(cfg_dir / "voice-notify.log"),
+                    "HERDR_VOICE_NOTIFY": "1",
+                    "HERDR_VOICE_SPEECH": "0",
+                    "HERDR_VOICE_SOUND": "0",
+                    "HERDR_AGENT_ROLE": "pm",
+                }
+            )
+            env.update(extra)
+            proc = subprocess.run(
+                ["bash", str(helper), action, message],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
+        pane_dir = self.tmp_path / "voice_pane_scope"
+        pane_dir.mkdir()
+        run_voice(
+            "claim",
+            pane_dir,
+            {"HERDR_VOICE_OWNER_SCOPE": "pane", "HERDR_PANE_ID": "paneA"},
+            "hello from human A",
+        )
+        run_voice(
+            "claim",
+            pane_dir,
+            {"HERDR_VOICE_OWNER_SCOPE": "pane", "HERDR_PANE_ID": "paneB"},
+            "hello from human B",
+        )
+        owner_a = pane_dir / "voice-owner.paneA"
+        owner_b = pane_dir / "voice-owner.paneB"
+        self.assertTrue(owner_a.is_file())
+        self.assertTrue(owner_b.is_file())
+        self.assertNotEqual(owner_a.read_text(encoding="utf-8"), owner_b.read_text(encoding="utf-8"))
+        self.assertEqual(owner_a.read_text(encoding="utf-8").strip(), "pm:paneA")
+        self.assertEqual(owner_b.read_text(encoding="utf-8").strip(), "pm:paneB")
+        self.assertFalse((pane_dir / "voice-owner").exists())
+
+        global_dir = self.tmp_path / "voice_global_scope"
+        global_dir.mkdir()
+        run_voice("claim", global_dir, {"HERDR_PANE_ID": "paneC"}, "hello from human C")
+        run_voice("claim", global_dir, {"HERDR_PANE_ID": "paneD"}, "hello from human D")
+        global_owner = global_dir / "voice-owner"
+        self.assertTrue(global_owner.is_file())
+        self.assertEqual(global_owner.read_text(encoding="utf-8").strip(), "pm:paneD")
+        self.assertFalse((global_dir / "voice-owner.paneC").exists())
+        self.assertFalse((global_dir / "voice-owner.paneD").exists())
 
 
 if __name__ == "__main__":

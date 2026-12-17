@@ -172,6 +172,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "blocked_providers": [],
     "blocked_models": [],
+    "voice_notify": True,
     "roles": {
         "orchestrator": {"runtime": "ask", "model": "", "locked": False},
         "pm": {"runtime": "ask", "model": "", "locked": False},
@@ -245,6 +246,7 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
             "activity_log",
             "blocked_providers",
             "blocked_models",
+            "voice_notify",
         ):
             if key in user_cfg:
                 cfg[key] = user_cfg[key]
@@ -562,6 +564,41 @@ def load_role_prompt(role: str) -> str:
     return f"# Role: {role}\nFollow controller instructions carefully."
 
 
+VOICE_ROLES = {"orchestrator", "pm"}
+VOICE_EXTENSION_PATH = "~/.agents/extensions/voice-notify.ts"
+VOICE_NOTIFY_BIN = "~/bin/voice-notify"
+
+
+def voice_enabled(role: str, cfg: dict[str, Any] | None) -> bool:
+    """True only for speaking roles with voice configured on and not env-disabled."""
+    if role not in VOICE_ROLES:
+        return False
+    if not bool((cfg or {}).get("voice_notify", True)):
+        return False
+    if (os.environ.get("HERDR_VOICE_MODE") or "").strip().lower() == "off":
+        return False
+    return True
+
+
+def voice_env(role: str, cfg: dict[str, Any] | None) -> dict[str, str]:
+    """Env vars enabling fahsai voice notifications for orchestrator/pm panes only."""
+    if role not in VOICE_ROLES:
+        return {}
+    if not bool((cfg or {}).get("voice_notify", True)):
+        return {}
+    if sys.platform != "darwin":
+        return {}
+    if (os.environ.get("HERDR_VOICE_MODE") or "").strip().lower() == "off":
+        # Rollback without a config edit: HERDR_VOICE_MODE=off at launch wins.
+        return {"HERDR_VOICE_MODE": "off", "HERDR_VOICE_NOTIFY": "0"}
+    return {
+        "HERDR_VOICE_MODE": "on",
+        "HERDR_VOICE_NOTIFY": "1",
+        "HERDR_VOICE_NOTIFY_BIN": os.path.expanduser(VOICE_NOTIFY_BIN),
+        "HERDR_VOICE_OWNER_SCOPE": "pane",
+    }
+
+
 def build_agent_argv(
     role: str,
     runtime: str,
@@ -570,12 +607,18 @@ def build_agent_argv(
     cwd: str,
     role_prompt: str,
     initial_prompt: str = "",
+    cfg: dict[str, Any] | None = None,
 ) -> tuple[list[str], dict[str, str]]:
     """Build (argv, extra_env) to start the chosen runtime cleanly inside a Herdr terminal."""
     cli = find_executable(runtime) or runtime
     read_only = role in READ_ONLY_ROLES
     combined = role_prompt if not initial_prompt else f"{role_prompt}\n\n{initial_prompt}"
     extra_env: dict[str, str] = {}
+    if cfg is None:
+        try:
+            cfg = load_config()
+        except Exception:
+            cfg = dict(DEFAULT_CONFIG)
 
     if runtime == "agy":
         argv = [cli, "--dangerously-skip-permissions"]
@@ -588,6 +631,10 @@ def build_agent_argv(
             argv += ["--system-prompt", role_prompt, "--exclude-tools", "edit,write"]
         else:
             argv += ["--append-system-prompt", role_prompt]
+        if voice_enabled(role, cfg):
+            voice_ext = os.path.expanduser(VOICE_EXTENSION_PATH)
+            if os.path.isfile(voice_ext):
+                argv += ["--extension", voice_ext]
         if model:
             argv += ["--model", model]
         if initial_prompt:
