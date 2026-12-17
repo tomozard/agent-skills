@@ -14,10 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hteam_core as core  # noqa: E402
 
 MODE_ALLOWED_ROLES = {
-    "explore": {"investigator", "researcher", "sa", "documenter"},
+    "explore": {"investigator", "researcher", "sa", "designer", "documenter"},
     "quick": {"coder", "refactor", "documenter"},
     "fix": {"coder", "refactor", "reviewer", "investigator", "documenter"},
-    "implement": {"sa", "researcher", "investigator", "coder", "refactor", "reviewer", "tester", "documenter"},
+    "implement": {"sa", "researcher", "investigator", "designer", "coder", "refactor", "reviewer", "tester", "documenter"},
 }
 WRITER_ROLES = {"coder", "refactor"}
 

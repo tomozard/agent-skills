@@ -148,6 +148,7 @@ READ_ONLY_ROLES = {
     "reviewer",
     "tester",
     "sa",
+    "designer",
     "researcher",
     "investigator",
 }
@@ -184,6 +185,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "investigator": {"runtime": "claude", "model": "sonnet", "locked": False},
         "documenter": {"runtime": "pi", "model": "opencode-go/deepseek-v4.1-flash", "locked": False},
         "sa": {"runtime": "claude", "model": "opus", "locked": False},
+        "designer": {"runtime": "claude", "model": "opus", "locked": False},
     },
 }
 

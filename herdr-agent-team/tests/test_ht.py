@@ -1893,6 +1893,39 @@ esac
         self.assertFalse((global_dir / "voice-owner.paneC").exists())
         self.assertFalse((global_dir / "voice-owner.paneD").exists())
 
+    def test_designer_role_restored(self) -> None:
+        import runpy
+
+        spawn_mod = runpy.run_path(str(BIN / "hteam-spawn"))
+        allowed = spawn_mod["MODE_ALLOWED_ROLES"]
+        self.assertIn("designer", allowed["explore"])
+        self.assertIn("designer", allowed["implement"])
+        self.assertNotIn("designer", allowed["quick"])
+        self.assertNotIn("designer", allowed["fix"])
+
+        self.assertIn("designer", core.READ_ONLY_ROLES)
+        self.assertEqual(core.DEFAULT_CONFIG["roles"]["designer"]["runtime"], "claude")
+        self.assertEqual(core.DEFAULT_CONFIG["roles"]["designer"]["model"], "opus")
+
+        role_text = (ROOT / "roles" / "designer.md").read_text(encoding="utf-8")
+        self.assertIn("PM", role_text)
+        self.assertIn("[DONE]", role_text)
+        self.assertIn("[STUCK]", role_text)
+        self.assertIn("Do not implement production code", role_text)
+        self.assertTrue(len(core.load_role_prompt("designer")) > 40)
+
+        open_proj = (BIN / "hteam-open-project").read_text(encoding="utf-8")
+        enum_line = next(line for line in open_proj.splitlines() if "for r in (" in line)
+        self.assertIn('"designer"', enum_line)
+        explore_line = next(line for line in open_proj.splitlines() if "`explore`: read-only repo" in line)
+        self.assertIn("`designer`", explore_line)
+        implement_line = next(line for line in open_proj.splitlines() if "`implement`: full feature loop" in line)
+        self.assertIn("`designer`", implement_line)
+
+        pm_text = (ROOT / "roles" / "pm.md").read_text(encoding="utf-8")
+        self.assertIn("`sa`, `designer`, plus `documenter`", pm_text)
+        self.assertIn("`investigator`, `designer`, `coder`", pm_text)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
