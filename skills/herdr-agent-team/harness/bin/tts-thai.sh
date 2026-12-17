@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# Project-managed Thai TTS adapter: VoxCPM (fahsai) first, gTTS as fallback.
+# Project-managed Thai TTS adapter: VoxCPM (ploy) first, gTTS as fallback.
 #
 # Preferred engine: VoxCPM via ~/bin/tts-speak-voxcpm, which drives the local
-# voxsay preset voice `fahsai` (ฟ้าใส). When that adapter is missing, disabled
+# voxsay preset voice `ploy` (พลอย). When that adapter is missing, disabled
 # (TTS_VOXCPM_DISABLE=1) or exits non-zero, the line falls through to gTTS:
 # speak a short Thai line with gtts-cli, caching by text+speed so a repeated
 # line costs no network. VoiceStudio / OmniVoice is no longer probed.
@@ -13,7 +13,7 @@ set -u
 TEXT="${1:-}"
 [ -n "$TEXT" ] || exit 0
 
-# Preferred engine: VoxCPM preset voice fahsai through voxsay (~/bin adapter).
+# Preferred engine: VoxCPM preset voice ploy through voxsay (~/bin adapter).
 # Falls back to gTTS below only when VoxCPM fails, is missing, or is disabled.
 VOX_BIN="${TTS_VOXCPM_BIN:-$HOME/bin/tts-speak-voxcpm}"
 if [ -x "$VOX_BIN" ] && [ "${TTS_VOXCPM_DISABLE:-0}" != "1" ]; then

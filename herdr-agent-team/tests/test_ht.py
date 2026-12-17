@@ -1813,7 +1813,8 @@ esac
         for name in ("pm.md", "orchestrator.md"):
             text = (ROOT / "roles" / name).read_text(encoding="utf-8")
             self.assertIn("80", text, name)
-            self.assertIn("fahsai", text, name)
+            self.assertIn("ploy (พลอย)", text, name)
+            self.assertNotIn("fahsai", text, name)
             self.assertIn("ค่ะ", text, name)
             self.assertIn("คะ", text, name)
             self.assertIn("never `ผม`/`ครับ`", text, name)

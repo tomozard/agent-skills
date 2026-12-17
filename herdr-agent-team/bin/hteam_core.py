@@ -581,7 +581,7 @@ def voice_enabled(role: str, cfg: dict[str, Any] | None) -> bool:
 
 
 def voice_env(role: str, cfg: dict[str, Any] | None) -> dict[str, str]:
-    """Env vars enabling fahsai voice notifications for orchestrator/pm panes only."""
+    """Env vars enabling ploy voice notifications for orchestrator/pm panes only."""
     if role not in VOICE_ROLES:
         return {}
     if not bool((cfg or {}).get("voice_notify", True)):

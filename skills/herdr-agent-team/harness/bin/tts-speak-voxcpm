@@ -2,14 +2,18 @@
 """Thai TTS adapter backed by the local VoxCPM preset voice (voxsay).
 
 The VoxCPM team already ships `voxsay` (~/voxcpm/voxsay, on PATH as
-~/.local/bin/voxsay) with the approved preset voice `fahsai` (ฟ้าใส). voxsay
-cold-loads the 4.6G model on every call (~15 s load + generation), so this
+~/.local/bin/voxsay) with the approved preset voice `ploy` (พลอย). voxsay
+cold-loads the 4.6G model on every call (smoke 2026-12-17: ~30 s with a warm
+page cache, up to ~160 s cold including voxsay's own retries), so this
 adapter compensates with:
 
   - a result cache (~/.cache/tts-voxcpm) keyed on voice|mode|text|reference|voxsay,
+  - clone mode ONLY: the adapter always passes `--mode clone` to voxsay (design
+    mode invents a random timbre); a non-clone VOXCPM_MODE only prints a warning,
   - an exclusive flock (cache/gen.lock) so only one voxsay runs at a time, with a
     bounded wait (TTS_VOXCPM_LOCK_TIMEOUT, default 150 s) that exits non-zero,
-  - a timeout (TTS_VOXCPM_TIMEOUT, default 120 s) that kills a stuck voxsay,
+  - a timeout (TTS_VOXCPM_TIMEOUT, default 240 s) that kills a stuck voxsay,
+    generous enough for a cold load plus voxsay's default --max-retries 3,
   - a hard fallback contract: any failure exits non-zero and leaves no cache file,
     so tts-thai.sh can fall back to gTTS.
 
@@ -25,9 +29,9 @@ CRITICAL: voxsay composes the "(control)text" prompt itself for clone/design
 modes. This adapter passes the CLEANED text only -- clean first, truncate,
 cache-key, then call voxsay.
 
-Env: VOXSAY_BIN, VOXCPM_VOICE (fahsai), VOXCPM_MODE (clone), VOXCPM_HOME
+Env: VOXSAY_BIN, VOXCPM_VOICE (ploy), VOXCPM_MODE (ignored: always clone), VOXCPM_HOME
      (~/voxcpm), TTS_VOXCPM_CACHE, TTS_VOXCPM_MAX_CHARS (80),
-     TTS_VOXCPM_TIMEOUT (120), TTS_VOXCPM_LOCK_TIMEOUT (150), TTS_VOXCPM_NO_PLAY=1, TTS_VOXCPM_VERBOSE=1,
+     TTS_VOXCPM_TIMEOUT (240), TTS_VOXCPM_LOCK_TIMEOUT (150), TTS_VOXCPM_NO_PLAY=1, TTS_VOXCPM_VERBOSE=1,
      TTS_VOXCPM_AFPLAY, TTS_THAI_ACCENT
 """
 
@@ -44,12 +48,15 @@ import tempfile
 import time
 from pathlib import Path
 
-VOICE = os.environ.get("VOXCPM_VOICE", "fahsai")
-MODE = os.environ.get("VOXCPM_MODE", "clone")
+VOICE = os.environ.get("VOXCPM_VOICE", "ploy")
+# Clone-only: the approved preset voice is cloned from its reference.wav.
+# `design` mode invents a random timbre, so VOXCPM_MODE can never select it.
+_REQUESTED_MODE = os.environ.get("VOXCPM_MODE", "clone")
+MODE = "clone"
 CACHE = Path(os.environ.get("TTS_VOXCPM_CACHE", Path.home() / ".cache" / "tts-voxcpm")).expanduser()
 ACCENT = Path.home() / "bin" / "thai-accent"
 MAX_CHARS = int(os.environ.get("TTS_VOXCPM_MAX_CHARS", "80"))
-TIMEOUT = float(os.environ.get("TTS_VOXCPM_TIMEOUT", "120"))
+TIMEOUT = float(os.environ.get("TTS_VOXCPM_TIMEOUT", "240"))
 LOCK_TIMEOUT = float(os.environ.get("TTS_VOXCPM_LOCK_TIMEOUT", "150"))
 VOXCPM_HOME = Path(os.environ.get("VOXCPM_HOME", Path.home() / "voxcpm")).expanduser()
 
@@ -258,6 +265,9 @@ def play(path: Path) -> None:
 
 
 def main() -> int:
+    if _REQUESTED_MODE != MODE:
+        print(f"tts-speak-voxcpm: VOXCPM_MODE={_REQUESTED_MODE} ignored; "
+              f"using --mode {MODE} (clone-only adapter)", file=sys.stderr)
     text = sys.argv[1] if len(sys.argv) > 1 else sys.stdin.read()
     target = Path(sys.argv[2]).expanduser() if len(sys.argv) > 2 else None
     cleaned = speakable(text or "")
