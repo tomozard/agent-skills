@@ -354,21 +354,23 @@ fi
 SPACE_ID="$(space_id_by_name "$SPACE")"
 
 # The app window is agent-agnostic: a tab runs any argv and herdr-core detects
-# the agent inside it. Repo policy fixes the Orchestrator to Pi, so we start it
-# through bin/agent-runtime with the allowlisted model for this role.
-PI_MODEL="$(python3 - "$REPO/.agents/team.json" <<'PY'
+# the agent inside it. Repo policy fixes the Orchestrator to its configured
+# runtime and allowlisted model, so we start it through bin/agent-runtime.
+ORCH_PAIR="$(python3 - "$REPO/.agents/team.json" <<'PY'
 import json, sys
 try:
-    roles = json.load(open(sys.argv[1]))["roles"]
-    print(roles["orchestrator"]["models"]["pi"][0])
+    models = json.load(open(sys.argv[1]))["roles"]["orchestrator"]["models"]
+    runtime = next(r for r in ("agy", "pi", "claude") if models.get(r))
+    print("%s\t%s" % (runtime, models[runtime][0]))
 except Exception:
-    print("antigravity/gemini-3.8-flash")
+    print("agy\tgemini-3.8-flash-medium")
 PY
 )"
+IFS=$'\t' read -r ORCH_RUNTIME ORCH_MODEL <<< "$ORCH_PAIR"
 ARGV="$(argv_json env HERDR_ENV=1 "HERDR_VOICE_MODE=$VOICE" \
           "$REPO/bin/agent-runtime" \
-          --role orchestrator --runtime pi --label orchestrator \
-          --model "$PI_MODEL" --cwd "$CWD" \
+          --role orchestrator --runtime "$ORCH_RUNTIME" --label orchestrator \
+          --model "$ORCH_MODEL" --cwd "$CWD" \
           --initial-prompt "$(cat "$BRIEF")")"
 
 if [ -n "$SPACE_ID" ]; then

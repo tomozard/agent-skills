@@ -2,9 +2,12 @@
   "version": 4,
   "runtime_order": [
     "pi",
-    "claude"
+    "claude",
+    "agy"
   ],
-  "disabled_model_providers": [],
+  "disabled_model_providers": [
+    "antigravity"
+  ],
   "roles": {
     "orchestrator": {
       "team": "global-control",
@@ -20,11 +23,11 @@
       "may_remote_deliver": false,
       "model_selection": "fixed",
       "models": {
-        "pi": [
-          "antigravity/gemini-3.8-flash"
+        "agy": [
+          "gemini-3.8-flash-medium"
         ]
       },
-      "default_model": "antigravity/gemini-3.8-flash"
+      "default_model": "gemini-3.8-flash-medium"
     },
     "pm": {
       "team": "manager",
@@ -50,11 +53,11 @@
       "may_document_write": false,
       "model_selection": "fixed",
       "models": {
-        "pi": [
-          "antigravity/gemini-3.8-flash"
+        "agy": [
+          "gemini-3.8-flash-medium"
         ]
       },
-      "default_model": "antigravity/gemini-3.8-flash"
+      "default_model": "gemini-3.8-flash-medium"
     },
     "supervisor": {
       "team": "manager",
@@ -107,22 +110,22 @@
       "may_document_write": true,
       "model_selection": "controller",
       "models": {
-        "pi": [
-          "antigravity/gemini-3.8-flash"
+        "agy": [
+          "gemini-3.8-flash-medium"
         ]
       },
       "routing": {
         "standard": {
           "primary": {
-            "runtime": "pi",
-            "model": "antigravity/gemini-3.8-flash"
+            "runtime": "agy",
+            "model": "gemini-3.8-flash-medium"
           },
           "alternates": []
         },
         "critical": {
           "primary": {
-            "runtime": "pi",
-            "model": "antigravity/gemini-3.8-flash"
+            "runtime": "agy",
+            "model": "gemini-3.8-flash-medium"
           },
           "alternates": []
         }
@@ -140,33 +143,25 @@
       "may_remote_deliver": false,
       "model_selection": "controller",
       "models": {
-        "pi": [
-          "antigravity/gemini-3.8-flash"
-        ],
-        "claude": [
-          "opus",
-          "fable"
+        "agy": [
+          "gemini-4-hydrogen-medium",
+          "gemini-4-hydrogen-high"
         ]
       },
       "routing": {
         "standard": {
           "primary": {
-            "runtime": "pi",
-            "model": "antigravity/gemini-3.8-flash"
+            "runtime": "agy",
+            "model": "gemini-4-hydrogen-medium"
           },
           "alternates": []
         },
         "critical": {
           "primary": {
-            "runtime": "claude",
-            "model": "opus"
+            "runtime": "agy",
+            "model": "gemini-4-hydrogen-high"
           },
-          "alternates": [
-            {
-              "runtime": "claude",
-              "model": "fable"
-            }
-          ]
+          "alternates": []
         }
       }
     },
@@ -183,43 +178,25 @@
       "may_vault_read": true,
       "model_selection": "controller",
       "models": {
-        "pi": [
-          "opencode-go/deepseek-v4.1-flash",
-          "antigravity/gemini-3.8-flash"
-        ],
-        "claude": [
-          "opus",
-          "fable"
+        "agy": [
+          "gemini-4-hydrogen-medium",
+          "gemini-4-hydrogen-high"
         ]
       },
       "routing": {
         "standard": {
           "primary": {
-            "runtime": "pi",
-            "model": "opencode-go/deepseek-v4.1-flash"
+            "runtime": "agy",
+            "model": "gemini-4-hydrogen-medium"
           },
-          "alternates": [
-            {
-              "runtime": "pi",
-              "model": "antigravity/gemini-3.8-flash"
-            }
-          ]
+          "alternates": []
         },
         "critical": {
           "primary": {
-            "runtime": "claude",
-            "model": "opus"
+            "runtime": "agy",
+            "model": "gemini-4-hydrogen-high"
           },
-          "alternates": [
-            {
-              "runtime": "claude",
-              "model": "fable"
-            },
-            {
-              "runtime": "pi",
-              "model": "antigravity/gemini-3.8-flash"
-            }
-          ]
+          "alternates": []
         }
       }
     },
@@ -235,22 +212,23 @@
       "may_remote_deliver": false,
       "model_selection": "controller",
       "models": {
-        "pi": [
-          "antigravity/gemini-3.8-flash"
+        "agy": [
+          "gemini-4-hydrogen-medium",
+          "gemini-4-hydrogen-high"
         ]
       },
       "routing": {
         "standard": {
           "primary": {
-            "runtime": "pi",
-            "model": "antigravity/gemini-3.8-flash"
+            "runtime": "agy",
+            "model": "gemini-4-hydrogen-medium"
           },
           "alternates": []
         },
         "critical": {
           "primary": {
-            "runtime": "pi",
-            "model": "antigravity/gemini-3.8-flash"
+            "runtime": "agy",
+            "model": "gemini-4-hydrogen-high"
           },
           "alternates": []
         }
@@ -290,8 +268,7 @@
       "model_selection": "controller",
       "models": {
         "pi": [
-          "opencode-go/deepseek-v4.1-flash",
-          "antigravity/gemini-3.8-flash"
+          "opencode-go/deepseek-v4.1-flash"
         ],
         "claude": [
           "opus",
@@ -308,10 +285,6 @@
             {
               "runtime": "claude",
               "model": "fable"
-            },
-            {
-              "runtime": "pi",
-              "model": "antigravity/gemini-3.8-flash"
             }
           ]
         },
@@ -349,8 +322,7 @@
       "model_selection": "controller",
       "models": {
         "pi": [
-          "opencode-go/deepseek-v4.1-flash",
-          "antigravity/gemini-3.8-flash"
+          "opencode-go/deepseek-v4.1-flash"
         ],
         "claude": [
           "opus",
@@ -361,14 +333,9 @@
         "standard": {
           "primary": {
             "runtime": "pi",
-            "model": "antigravity/gemini-3.8-flash"
+            "model": "opencode-go/deepseek-v4.1-flash"
           },
-          "alternates": [
-            {
-              "runtime": "pi",
-              "model": "opencode-go/deepseek-v4.1-flash"
-            }
-          ]
+          "alternates": []
         },
         "critical": {
           "primary": {
@@ -463,8 +430,7 @@
       "model_selection": "controller",
       "models": {
         "pi": [
-          "antigravity/claude-sonnet-4-6",
-          "antigravity/gemini-3.8-flash"
+          "antigravity/claude-sonnet-4-6"
         ],
         "claude": [
           "sonnet"
@@ -473,13 +439,13 @@
       "routing": {
         "standard": {
           "primary": {
-            "runtime": "pi",
-            "model": "antigravity/claude-sonnet-4-6"
+            "runtime": "claude",
+            "model": "sonnet"
           },
           "alternates": [
             {
               "runtime": "pi",
-              "model": "antigravity/gemini-3.8-flash"
+              "model": "antigravity/claude-sonnet-4-6"
             }
           ]
         },
@@ -491,7 +457,7 @@
           "alternates": [
             {
               "runtime": "pi",
-              "model": "antigravity/gemini-3.8-flash"
+              "model": "antigravity/claude-sonnet-4-6"
             }
           ]
         }

@@ -7,7 +7,7 @@ usage() {
 Usage: agent-runtime --role ROLE --cwd PATH [options]
 
 Options:
-  --runtime auto|pi|claude   Fixed roles may use auto; routed roles require pi or claude
+  --runtime auto|pi|claude|agy   Fixed roles may use auto; routed roles require pi, claude, or agy
   --label LABEL             Session display label (default: ROLE)
   --model MODEL             Allowlisted override for fixed roles; required selection for routed roles
   --operation MODE          implementation (default) or protected-sync
@@ -81,8 +81,8 @@ if [ -z "$ROLE" ] || [ -z "$CWD" ]; then
 fi
 
 case "$RUNTIME" in
-  auto|pi|claude) ;;
-  *) echo "agent-runtime: runtime must be auto, pi, or claude" >&2; exit 2 ;;
+  auto|pi|claude|agy) ;;
+  *) echo "agent-runtime: runtime must be auto, pi, claude, or agy" >&2; exit 2 ;;
 esac
 
 case "$STAFFING" in
@@ -202,10 +202,10 @@ if team.get("version") != 4:
     raise SystemExit("agent-runtime: team.json schema version must be 4")
 order = team.get("runtime_order")
 # Any non-empty order of the routable runtimes: entry 0 is the primary runtime,
-# so a machine with only Claude is not forced to put pi first. Only pi and
-# claude are routable (agent-runtime --runtime pi|claude).
+# so a machine with only Claude is not forced to put pi first. Only pi, claude,
+# and agy are routable (agent-runtime --runtime pi|claude|agy).
 valid = (isinstance(order, list) and order
-         and all(entry in ("pi", "claude") for entry in order)
+         and all(entry in ("pi", "claude", "agy") for entry in order)
          and len(order) == len(set(order)))
 if not valid:
     raise SystemExit("agent-runtime: invalid runtime_order")
@@ -238,7 +238,7 @@ for name, config in roles.items():
     if not isinstance(models, dict) or not models:
         raise SystemExit(f"agent-runtime: missing model allowlist for {name}")
     for runtime, values in models.items():
-        if runtime not in {"pi", "claude"}:
+        if runtime not in {"pi", "claude", "agy"}:
             raise SystemExit(f"agent-runtime: invalid runtime key for {name}: {runtime}")
         if (not isinstance(values, list) or not values
                 or any(not isinstance(value, str) or not value for value in values)
@@ -366,8 +366,8 @@ if selection == "fixed":
 else:
     if task_tier not in {"standard", "critical"}:
         raise SystemExit(f"agent-runtime: controller-selected role requires --task-tier standard or critical: {role_name}")
-    if requested_runtime not in {"pi", "claude"}:
-        raise SystemExit(f"agent-runtime: controller-selected role requires explicit --runtime pi or claude: {role_name}")
+    if requested_runtime not in {"pi", "claude", "agy"}:
+        raise SystemExit(f"agent-runtime: controller-selected role requires explicit --runtime pi, claude, or agy: {role_name}")
     if not requested_model or requested_model == "auto":
         raise SystemExit(f"agent-runtime: controller-selected role requires explicit --model: {role_name}")
     if requested_model not in models.get(requested_runtime, []):
@@ -595,11 +595,18 @@ claude_healthy() {
   command -v claude >/dev/null 2>&1 && claude --version >/dev/null 2>&1
 }
 
+agy_healthy() {
+  command -v agy >/dev/null 2>&1 && agy --version >/dev/null 2>&1
+}
+
 if [ "$RUNTIME" = "pi" ] && ! pi_healthy; then
   echo "agent-runtime: Pi is missing or failed its health check" >&2
   exit 1
 elif [ "$RUNTIME" = "claude" ] && ! claude_healthy; then
   echo "agent-runtime: Claude is missing or failed its health check" >&2
+  exit 1
+elif [ "$RUNTIME" = "agy" ] && ! agy_healthy; then
+  echo "agent-runtime: agy is missing or failed its health check" >&2
   exit 1
 fi
 
@@ -838,6 +845,26 @@ $POLICY_PROMPT")
     [ -n "$MODEL" ] && cmd+=(--model "$MODEL")
     [ -n "$CLAUDE_SETTINGS" ] && cmd+=(--settings "$CLAUDE_SETTINGS")
     [ -n "$INITIAL_PROMPT" ] && cmd+=("$INITIAL_PROMPT")
+    exec "${cmd[@]}"
+    ;;
+  agy)
+    # agy has no system-prompt flag. The role contract, common rules and the
+    # runtime policy are therefore sent as the opening message of an interactive
+    # session, followed by the launcher's initial prompt. Role restrictions are
+    # prompt-enforced for this runtime; the git and GitHub guards still apply.
+    AGY_PROMPT="$COMBINED_PROMPT"
+    if [ -n "$INITIAL_PROMPT" ]; then
+      AGY_PROMPT="$AGY_PROMPT
+
+$INITIAL_PROMPT"
+    fi
+    # Unattended launch: agy has no pane operator to answer tool-permission
+    # prompts. Approved by the Human for the agy runtime.
+    cmd=(agy --dangerously-skip-permissions -i "$AGY_PROMPT")
+    [ -n "$MODEL" ] && cmd=(agy --model "$MODEL" --dangerously-skip-permissions -i "$AGY_PROMPT")
+    # Same 50% threshold as the Pi auto-compact extension. agy compacts on its
+    # own; a caller-provided override still wins.
+    export AGY_CLI_AUTO_COMPACT_OVERRIDE="${AGY_CLI_AUTO_COMPACT_OVERRIDE:-50%}"
     exec "${cmd[@]}"
     ;;
 esac

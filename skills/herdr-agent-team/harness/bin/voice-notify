@@ -15,6 +15,7 @@ Environment:
   HERDR_VOICE_SPEECH=0       Disable speech but keep sound effects.
   HERDR_VOICE_TTS_SCRIPT=... Use an executable gTTS script (preferred).
   HERDR_VOICE_OWNER_FILE=... Session-scoped active controller state.
+  HERDR_VOICE_OWNER_SCOPE=pane  Per-pane owner file (orchestrator/PM speak independently).
 EOF
 }
 
@@ -34,7 +35,7 @@ fi
 
 CONFIG_DIR="${HERDR_VOICE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr}"
 LOG_FILE="${HERDR_VOICE_LOG_FILE:-$CONFIG_DIR/voice-notify.log}"
-OWNER_FILE="${HERDR_VOICE_OWNER_FILE:-$CONFIG_DIR/voice-owner}"
+OWNER_FILE_BASE="${HERDR_VOICE_OWNER_FILE:-$CONFIG_DIR/voice-owner}"
 IDLE_SOUND="${HERDR_VOICE_IDLE_SOUND:-/System/Library/Sounds/Glass.aiff}"
 PERMISSION_SOUND="${HERDR_VOICE_PERMISSION_SOUND:-/System/Library/Sounds/Ping.aiff}"
 VOICE_ROLE="${HERDR_AGENT_ROLE:-}"
@@ -44,7 +45,12 @@ VOICE_ROLE="${HERDR_AGENT_ROLE:-}"
 # silent.
 VOICE_PANE="${HERDR_PANE_ID:-${HC_TERMINAL_ID:-}}"
 PANE_TOKEN="$(printf '%s' "${VOICE_PANE:-manual}" | tr -c 'A-Za-z0-9_.-' '_')"
-PENDING_FILE="$OWNER_FILE.$PANE_TOKEN.pending"
+if [ "${HERDR_VOICE_OWNER_SCOPE:-}" = "pane" ] && [ -z "${HERDR_VOICE_OWNER_FILE:-}" ]; then
+  OWNER_FILE="$OWNER_FILE_BASE.$PANE_TOKEN"
+else
+  OWNER_FILE="$OWNER_FILE_BASE"
+fi
+PENDING_FILE="$OWNER_FILE_BASE.$PANE_TOKEN.pending"
 
 mkdir -p "$CONFIG_DIR" 2>/dev/null || true
 
@@ -296,7 +302,7 @@ case "$ACTION" in
     # would inherit a dead owner and stay silent. The launcher clears it before a
     # session starts and the shutdown helper clears it when the session ends.
     rm -f "$OWNER_FILE" 2>/dev/null || true
-    rm -f "$OWNER_FILE".*.pending 2>/dev/null || true
+    rm -f "$OWNER_FILE_BASE".*.pending 2>/dev/null || true
     rm -f "$PENDING_FILE" 2>/dev/null || true
     log "owner:release ${VOICE_ROLE:-manual}:${VOICE_PANE:-manual}"
     exit 0

@@ -56,7 +56,7 @@ labels = [str(pane.get(key, "")) for key in ("label", "name", "title")]
 label_ok = label in labels or any(label in value for value in labels)
 
 process_text = json.dumps(process_data)
-runtime_ok = bool(re.search(r'(^|[ /\"\\])(pi|claude)([ \"\\]|$)', process_text, re.I))
+runtime_ok = bool(re.search(r'(^|[ /\"\\])(pi|claude|agy)([ \"\\]|$)', process_text, re.I))
 role_ok = role in process_text or label_ok
 status = str(pane.get("agent_status") or pane.get("status") or "unknown")
 

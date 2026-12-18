@@ -30,8 +30,8 @@ vault content remains outside this repository.
    any other pane, relay commit or remote-delivery authorization tokens,
    perform any other mutation, retry delivery, or poll.
 3. The installed CLI is authoritative. Check `herdr --help` and the relevant
-   command group before changing command syntax. Check official Pi and Claude
-   documentation plus each installed binary's help before changing adapters.
+   command group before changing command syntax. Check official Pi, Claude, and
+   agy documentation plus each installed binary's help before changing adapters.
 4. Coordination is push-based: after a dispatch, end your turn and let the
    child's message wake you. No wait, anywhere: not `hc wait`, not
    `herdr-core wait --children`, not `sleep`, not a polling loop. Earlier
@@ -40,8 +40,9 @@ vault content remains outside this repository.
    pays for and the report was already on its way.
    The runtime now enforces this instead of asking for it:
    `~/.agents/extensions/role-guard.ts` refuses `hc wait`, `herdr-core wait`,
-   `sleep N`, `watch -n` and `while true` at command position for every Pi role
-   (log: `~/.config/herdr/role-guard.log`), and the Claude runtime carries the
+   `sleep N`, `watch -n` and `while true` at command position for every Pi role,
+   and the agy global hook `.agents/agy/role-guard.py` applies the same rules
+   to agy team roles (log: `~/.config/herdr/role-guard.log`), and the Claude runtime carries the
    same commands as `permissions.deny`. A blocked call is the system saying the
    plan is wrong: dispatch, end the turn, and do not retry the wait in another
    form.
@@ -550,23 +551,25 @@ Reply required: [ACK], then [DONE] or [STUCK], to pane {sender_pane}
 
 ## Runtime Policy
 
-- Supported runtimes: Pi and Claude.
+- Supported runtimes: Pi, Claude, and agy (Google Antigravity CLI).
 - `auto` is valid only for fixed roles and resolves their configured default
-  pair; it never falls back. The global Orchestrator defaults to Pi
-  `antigravity/gemini-3.8-flash`; the app launcher fixes that model, and only
-  the TUI `herdr-team --model` accepts an explicit allowlisted override. PM is
-  fixed to Pi `antigravity/gemini-3.8-flash` and is launched
-  by Orchestrator without tier routing. PM is the Human-facing pane in a chat
-  surface that accepts images, so it shares the multimodal Orchestrator model
-  rather than a text-first one. Designer is the fixed child role and
-  resolves only Claude `opus` when PM launches it. Documenter and Researcher
-  use Pi `antigravity/gemini-3.8-flash` for every tier, and the Planner,
-  Supervisor, and Verifier tiers rotate across three Pi families
-  (`opencode-go/deepseek-v4.1-flash`, `antigravity/claude-sonnet-4-6`,
-  `antigravity/gemini-3.8-flash`) so planning and review never run on a single
-  model lineage; Supervisor uses the fast Pi model at every tier. Every judgment
-  or implementation critical tier uses Claude `opus`, except Tester which uses
-  Claude `sonnet`.
+  pair; it never falls back. The global Orchestrator is fixed to agy
+  `gemini-3.8-flash-medium`; the app launcher fixes that model, and only the
+  TUI `herdr-team --model` accepts an explicit allowlisted override. PM is fixed
+  to agy `gemini-3.8-flash-medium` and is launched by Orchestrator without tier
+  routing. Designer is the fixed child role and resolves only Claude `opus` when
+  PM launches it. Documenter is agy `gemini-3.8-flash-medium` for every tier.
+  SA, Investigator and Researcher are agy `gemini-4-hydrogen` (standard =
+  `medium`, critical = `high`). Coder and Refactor stay on Pi
+  `opencode-go/deepseek-v4.1-flash` at standard and on Claude `opus` at
+  critical. Reviewer and Tester stay on Claude, `haiku`/`opus` for Reviewer and
+  `sonnet` for Tester, so a writer never verifies itself. Supervisor stays on the
+  fast Pi model at every tier.
+- `disabled_model_providers` currently lists `antigravity`. The
+  `antigravity/gemini-3.8-flash` model was removed from every role, no
+  antigravity identifier may launch, and the remaining
+  `antigravity/claude-*` entries stay recorded only so the provider can be
+  re-enabled with one line. Re-enabling it is a Human decision.
 - A runtime is selected only at spawn time; do not switch an active task.
 - `.agents/team.json` schema v4 is the canonical ordered model allowlist and
   machine-readable tier-routing policy. It uses
@@ -634,6 +637,8 @@ with one line of why.
   and has no separate Human approval round.
 - Agent roles are runtime-agnostic and live in `.agents/agents/*.md`.
 - Pi receives the common and role prompts through its system-prompt interface.
+- agy has no system-prompt flag. Its launch sends the common prompt, role prompt and runtime policy as the opening message of `agy -i`, followed by the initial prompt. Its unattended launch uses `--dangerously-skip-permissions`, as approved by the Human, and sets `AGY_CLI_AUTO_COMPACT_OVERRIDE=50%` unless the caller overrides it. Read-only restrictions for agy roles are enforced by prompt only, not by a tool denylist as in Claude.
+- agy role-guard and voice-notify run as global hooks in `~/.gemini/config/hooks.json` (sources in `.agents/agy/`). Both act only when `HERDR_ROLE` or `HERDR_AGENT_ROLE` is set, so plain agy sessions are unaffected.
 - Claude starts the corresponding main-session custom agent.
 - The runtime does not install CLIs, authenticate accounts, or manage secrets.
 - Coder and Refactor must not start on protected branches for implementation:
