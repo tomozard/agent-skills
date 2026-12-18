@@ -422,6 +422,10 @@ def _edit_projects_interactive(cfg: dict) -> None:
             print(f"  Removed: {removed['name']}" if removed else f"  Not found: {target}")
 
 
+def _voice_notify_on(cfg: dict) -> bool:
+    return bool(cfg.get("voice_notify", True))
+
+
 def cmd_config(args: argparse.Namespace, cfg: dict) -> int:
     if args.show:
         print(json.dumps(cfg, indent=2, ensure_ascii=False))
@@ -454,9 +458,10 @@ def cmd_config(args: argparse.Namespace, cfg: dict) -> int:
             print(f"  [w] Workspaces & Registry ({ws_root})")
             print(f"  [p] Projects ({reg_count} registered)")
             print(f"  [v] Vault & Activity Log ({vault_path})")
+            print(f"  [n] Voice notify (Orchestrator+PM speaking): {'on' if _voice_notify_on(cfg) else 'off'}")
             print(f"  [r] Reset Orchestrator + PM to 'ask'")
             print("  [s/Enter] Save & exit    [x] Exit without saving")
-            raw = core.safe_input("\nChoice (number, q/d/l/m/w/p/v/r, s/Enter=save, x=exit): ").lower()
+            raw = core.safe_input("\nChoice (number, q/d/l/m/w/p/v/r/n, s/Enter=save, x=exit): ").lower()
             if not raw or raw in ("s", "save"):
                 break
             if raw in ("x", "exit", "cancel"):
@@ -480,6 +485,10 @@ def cmd_config(args: argparse.Namespace, cfg: dict) -> int:
                 continue
             if raw == "v":
                 _edit_vault_interactive(cfg)
+                continue
+            if raw == "n":
+                cfg["voice_notify"] = not _voice_notify_on(cfg)
+                print(f"  Voice notify: {'on' if cfg['voice_notify'] else 'off'} (applies to newly launched panes; save to persist)")
                 continue
             if raw == "r":
                 cfg["roles"]["orchestrator"].update({"runtime": "ask", "model": "", "locked": False})

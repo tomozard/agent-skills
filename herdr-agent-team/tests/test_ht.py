@@ -1783,6 +1783,81 @@ esac
         loaded = core.load_config(self.cfg_path)
         self.assertFalse(loaded["voice_notify"])
 
+    def _load_ht_module(self):
+        import importlib.util
+        from importlib.machinery import SourceFileLoader
+
+        loader = SourceFileLoader("ht_cli_module", str(BIN / "ht"))
+        spec = importlib.util.spec_from_loader("ht_cli_module", loader)
+        mod = importlib.util.module_from_spec(spec)
+        loader.exec_module(mod)
+        return mod
+
+    def test_voice_notify_helper_and_config_menu_toggle(self) -> None:
+        import copy
+        import io
+        import types
+        from contextlib import redirect_stdout
+
+        ht_mod = self._load_ht_module()
+
+        # 1. Helper: default on unless explicitly disabled.
+        self.assertTrue(ht_mod._voice_notify_on({}))
+        self.assertFalse(ht_mod._voice_notify_on({"voice_notify": False}))
+        self.assertTrue(ht_mod._voice_notify_on({"voice_notify": True}))
+
+        # 2. Simulated interactive `ht config` session (save_config mocked: no real writes).
+        args = types.SimpleNamespace(show=False, reset=False)
+
+        def _patches(saved: list, inputs: list[str]):
+            return (
+                mock.patch.object(core, "safe_input", side_effect=inputs),
+                mock.patch.object(
+                    core, "save_config", side_effect=lambda c, path=None: saved.append(copy.deepcopy(c))
+                ),
+                mock.patch.object(core, "resolve_workspace_root", return_value=str(self.tmp_path)),
+                mock.patch.object(core, "resolve_registry_path", return_value=self.registry_path),
+                mock.patch.object(core, "parse_workspace_registry", return_value=[]),
+                mock.patch.object(
+                    core,
+                    "resolve_vault_paths",
+                    return_value=(str(self.tmp_path / "vault"), str(self.tmp_path / "log.md")),
+                ),
+                mock.patch.object(core, "resolve_config_path", return_value=self.cfg_path),
+            )
+
+        # 2a. Toggle off -> on, then save: voice_notify flipped in the saved cfg.
+        start_off = copy.deepcopy(core.DEFAULT_CONFIG)
+        start_off["voice_notify"] = False
+        saved_off: list[dict] = []
+        buf = io.StringIO()
+        p = _patches(saved_off, ["n", "s"])
+        with p[0], p[1], p[2], p[3], p[4], p[5], p[6], redirect_stdout(buf):
+            rc = ht_mod.cmd_config(args, start_off)
+        out = buf.getvalue()
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(saved_off), 1)
+        self.assertTrue(start_off["voice_notify"])
+        self.assertTrue(saved_off[0]["voice_notify"])
+        self.assertIn("[n] Voice notify (Orchestrator+PM speaking): off", out)
+        self.assertIn("[n] Voice notify (Orchestrator+PM speaking): on", out)
+        self.assertIn("Voice notify: on (applies to newly launched panes; save to persist)", out)
+
+        # 2b. Toggle on -> off, then exit with x: save_config must not be called.
+        start_on = copy.deepcopy(core.DEFAULT_CONFIG)
+        saved_on: list[dict] = []
+        buf2 = io.StringIO()
+        p2 = _patches(saved_on, ["n", "x"])
+        with p2[0], p2[1], p2[2], p2[3], p2[4], p2[5], p2[6], redirect_stdout(buf2):
+            rc2 = ht_mod.cmd_config(args, start_on)
+        out2 = buf2.getvalue()
+        self.assertEqual(rc2, 0)
+        self.assertEqual(saved_on, [])
+        self.assertFalse(start_on["voice_notify"])
+        self.assertIn("[n] Voice notify (Orchestrator+PM speaking): on", out2)
+        self.assertIn("Voice notify: off (applies to newly launched panes; save to persist)", out2)
+        self.assertIn("Exited without saving", out2)
+
     def test_pm_ready_ack_format(self) -> None:
         res = subprocess.run(
             [
